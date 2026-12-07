@@ -1,82 +1,108 @@
-"""登录页面对象：只封装登录相关操作。"""
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.support.ui import WebDriverWait
 
-from config import LOGIN_URL, WAIT_TIMEOUT
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support.wait import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+
+from config import LOGIN_URL, TIMEOUT
 
 
 class PageLogin:
-    # 多组候选定位器，适配页面属性命名差异
-    USERNAME_LOCATORS = (
-        (By.CSS_SELECTOR, "input[autocomplete='username']"),
-        (By.CSS_SELECTOR, "input[name='username']"),
-        (By.CSS_SELECTOR, "input[placeholder*='用户名']"),
-        (By.CSS_SELECTOR, "input[placeholder*='账号']"),
-        (By.CSS_SELECTOR, "input[type='text']"),
-    )
-    PASSWORD_LOCATORS = (
-        (By.CSS_SELECTOR, "input[autocomplete='current-password']"),
-        (By.CSS_SELECTOR, "input[name='password']"),
-        (By.CSS_SELECTOR, "input[placeholder*='密码']"),
-        (By.CSS_SELECTOR, "input[type='password']"),
-    )
-    LOGIN_BUTTON_LOCATORS = (
-        (By.XPATH, "//button[normalize-space()='登录']"),
-        (By.XPATH, "//*[self::button or self::span or self::div][normalize-space()='登 录']"),
-        (By.CSS_SELECTOR, "button[type='submit']"),
-        (By.CSS_SELECTOR, ".login-btn"),
-    )
+    """登录页面类"""
 
     def __init__(self, driver):
         self.driver = driver
-        self.wait = WebDriverWait(driver, WAIT_TIMEOUT)
+        self.wait = WebDriverWait(driver, TIMEOUT)
 
-    def open(self):
+        # 用户名输入框
+        self.username = (
+            By.CSS_SELECTOR,
+            "input.el-input__inner[placeholder='请输入用户名']"
+        )
+
+        # 密码输入框
+        self.password = (
+            By.CSS_SELECTOR,
+            "input.el-input__inner[placeholder='请输入密码']"
+        )
+
+        # 登录按钮
+        self.login_button = (
+            By.CSS_SELECTOR,
+            "button.login-btn"
+        )
+
+        # 滑块验证码容器
+        self.verify_box = (
+            By.CSS_SELECTOR,
+            ".verify-content.verify-con"
+        )
+
+    def open_login_page(self):
+        """打开登录页面"""
         self.driver.get(LOGIN_URL)
-        self.wait.until(lambda d: d.execute_script("return document.readyState") == "complete")
-        return self
-
-    def _find_visible(self, locators, element_name):
-        last_error = None
-        for locator in locators:
-            try:
-                return self.wait.until(EC.visibility_of_element_located(locator))
-            except Exception as exc:
-                last_error = exc
-        raise AssertionError(f"无法定位{element_name}，请根据实际页面 DOM 调整定位器。") from last_error
 
     def input_username(self, username):
-        element = self._find_visible(self.USERNAME_LOCATORS, "用户名输入框")
+        """输入用户名"""
+        element = self.wait.until(
+            EC.visibility_of_element_located(self.username)
+        )
         element.clear()
         element.send_keys(username)
-        return self
 
     def input_password(self, password):
-        element = self._find_visible(self.PASSWORD_LOCATORS, "密码输入框")
+        """输入密码"""
+        element = self.wait.until(
+            EC.visibility_of_element_located(self.password)
+        )
         element.clear()
         element.send_keys(password)
-        return self
 
     def click_login(self):
-        self._find_visible(self.LOGIN_BUTTON_LOCATORS, "登录按钮").click()
-        return self
+        """点击登录按钮"""
+        self.wait.until(
+            EC.element_to_be_clickable(self.login_button)
+        ).click()
+
+    def wait_slider_verify(self):
+        """等待人工完成滑块验证码"""
+
+        elements = self.driver.find_elements(*self.verify_box)
+
+        # 验证码没有出现，直接继续
+        if not any(element.is_displayed() for element in elements):
+            return
+
+        print("\n检测到滑块验证码，请在浏览器中手动拖动滑块完成验证！")
+
+        # 最多等待180秒
+        WebDriverWait(self.driver, 180).until(
+            EC.invisibility_of_element_located(self.verify_box)
+        )
+
+        print("滑块验证完成，继续执行测试。")
 
     def login(self, username, password):
-        """输入账号、密码并点击登录。"""
-        return self.input_username(username).input_password(password).click_login()
+        """登录操作"""
+        self.input_username(username)
+        self.input_password(password)
 
-    def is_login_form_visible(self):
-        for locator in self.PASSWORD_LOCATORS:
-            for element in self.driver.find_elements(*locator):
-                if element.is_displayed():
-                    return True
-        return False
+        # 点击前检查是否已经出现验证码
+        self.wait_slider_verify()
 
-    def wait_login_success(self):
-        """等待登录表单消失，作为登录成功的初步判断。"""
+        self.click_login()
+
+        # 点击后检查是否触发验证码
+        self.wait_slider_verify()
+
+    def is_login_success(self, old_url):
+        """判断登录是否成功"""
         try:
-            self.wait.until(lambda d: not self.is_login_form_visible())
+            self.wait.until(
+                EC.any_of(
+                    EC.url_changes(old_url),
+                    EC.invisibility_of_element_located(self.password)
+                )
+            )
             return True
         except Exception:
             return False

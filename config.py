@@ -1,7 +1,14 @@
-"""登录自动化测试配置。"""
-import os
 
-LOGIN_URL = os.getenv("LILISHOP_LOGIN_URL", "https://admin-b2b2c.pickmall.cn")
-USERNAME = os.getenv("LILISHOP_USERNAME", "admin")
-PASSWORD = os.getenv("LILISHOP_PASSWORD", "123456")
-WAIT_TIMEOUT = 15
+# 登录测试配置
+
+# 登录网址
+LOGIN_URL = "https://admin-b2b2c.pickmall.cn"
+
+# 登录账号
+USERNAME = "admin"
+
+# 登录密码
+PASSWORD = "123456"
+
+# 显式等待时间
+TIMEOUT = 15
