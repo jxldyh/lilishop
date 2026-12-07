@@ -31,10 +31,23 @@ class PageLogin:
             "button.login-btn"
         )
 
-        # 滑块验证码容器
+        # 滑块验证码
         self.verify_box = (
             By.CSS_SELECTOR,
             ".verify-content.verify-con"
+        )
+
+        # 右上角用户头像
+        self.user_avatar = (
+            By.CSS_SELECTOR,
+            "div.dropList[role='button']"
+        )
+
+        # 退出登录菜单
+        self.logout_button = (
+            By.XPATH,
+            "//li[contains(@class,'el-dropdown-menu__item')"
+            " and normalize-space()='退出登录']"
         )
 
     def open_login_page(self):
@@ -65,44 +78,66 @@ class PageLogin:
 
     def wait_slider_verify(self):
         """等待人工完成滑块验证码"""
-
         elements = self.driver.find_elements(*self.verify_box)
 
-        # 验证码没有出现，直接继续
         if not any(element.is_displayed() for element in elements):
             return
 
-        print("\n检测到滑块验证码，请在浏览器中手动拖动滑块完成验证！")
+        print("\n检测到滑块验证码，请手动拖动滑块完成验证！")
 
-        # 最多等待180秒
         WebDriverWait(self.driver, 180).until(
             EC.invisibility_of_element_located(self.verify_box)
         )
 
-        print("滑块验证完成，继续执行测试。")
+        print("滑块验证完成！")
 
     def login(self, username, password):
-        """登录操作"""
+        """执行登录"""
         self.input_username(username)
         self.input_password(password)
 
-        # 点击前检查是否已经出现验证码
-        self.wait_slider_verify()
-
         self.click_login()
 
-        # 点击后检查是否触发验证码
+        # 登录时如果出现验证码，等待人工完成
         self.wait_slider_verify()
 
-    def is_login_success(self, old_url):
-        """判断登录是否成功"""
+    def is_login_success(self):
+        """判断是否进入后台首页"""
         try:
             self.wait.until(
-                EC.any_of(
-                    EC.url_changes(old_url),
-                    EC.invisibility_of_element_located(self.password)
-                )
+                lambda driver: "/home" in driver.current_url
             )
             return True
+        except Exception:
+            return False
+
+    def logout(self):
+        """退出登录"""
+
+        # 点击右上角头像
+        avatar = self.wait.until(
+            EC.element_to_be_clickable(self.user_avatar)
+        )
+        avatar.click()
+
+        # 点击退出登录
+        logout = self.wait.until(
+            EC.element_to_be_clickable(self.logout_button)
+        )
+        logout.click()
+
+        print("已点击退出登录")
+
+        # 等待返回登录页面
+        self.wait.until(
+            EC.visibility_of_element_located(self.username)
+        )
+
+    def is_logout_success(self):
+        """判断退出登录是否成功"""
+        try:
+            return self.wait.until(
+                EC.visibility_of_element_located(self.username)
+            ).is_displayed()
         except Exception:
             return False

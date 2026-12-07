@@ -12,19 +12,27 @@ class TestLogin:
         self.page = PageLogin(self.driver)
 
     def teardown_method(self):
+        """关闭浏览器"""
         Tools.quit_driver()
 
     def test_01_login_success(self):
-        """测试管理员登录成功"""
+        """测试登录成功及退出登录"""
 
-        # 打开登录页面
+        # 1. 打开登录页面
         self.page.open_login_page()
 
-        # 获取登录前网址
-        old_url = self.driver.current_url
-
-        # 执行登录（遇到验证码时人工处理）
+        # 2. 输入账号密码并登录
         self.page.login(USERNAME, PASSWORD)
 
-        # 断言登录成功
-        assert self.page.is_login_success(old_url), "登录失败"
+        # 3. 判断登录成功
+        assert self.page.is_login_success(), "登录失败，未进入后台首页"
+
+        print("登录成功，已进入后台首页")
+
+        # 4. 执行退出登录
+        self.page.logout()
+
+        # 5. 判断退出是否成功
+        assert self.page.is_logout_success(), "退出登录失败"
+
+        print("退出登录成功，已返回登录页面")
