@@ -35,7 +35,7 @@ pip install selenium pytest
 在项目根目录执行：
 
 ```powershell
-pytest .\script\test_01_login.py -v -s
+pytest .\script\test_login.py -v -s
 ```
 
 首次运行时 Selenium Manager 会自动匹配并管理 ChromeDriver，需保持网络可用。
