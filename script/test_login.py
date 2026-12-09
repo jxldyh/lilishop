@@ -1,41 +1,31 @@
-
+"""登录成功及退出登录测试。"""
 from config import USERNAME, PASSWORD
 from tools import Tools
-from lx.page_login import PageLogin
+from page.page_login import PageLogin
+from page.page_home import PageHome
 
 
 class TestLogin:
-    """登录成功测试类"""
-
     def setup_method(self):
-        """每条测试用例执行前初始化浏览器"""
         self.driver = Tools.get_driver()
-        self.page = PageLogin(self.driver)
+        self.login_page = PageLogin(self.driver)
 
     def teardown_method(self):
-        """每条测试用例执行后关闭浏览器"""
         Tools.quit_driver()
 
-    def test_01_login_success(self):
-        """测试正确登录及退出登录"""
+    def test_01_login_success_and_logout(self):
+        """正确登录后进入首页，再从右上角头像菜单退出登录。"""
+        assert USERNAME and PASSWORD, (
+            "请先在环境变量 LILISHOP_USERNAME / LILISHOP_PASSWORD 中配置测试账号密码"
+        )
 
-        # 1. 打开登录页面
-        self.page.open_login_page()
+        self.login_page.open_login_page()
+        self.login_page.login(USERNAME, PASSWORD)
 
-        # 2. 输入正确账号密码并点击登录
-        self.page.login(USERNAME, PASSWORD)
+        assert self.login_page.is_login_success(), "登录失败，未进入后台首页"
 
-        # 3. 断言登录成功
-        assert self.page.is_login_success(), \
-            "登录失败，未进入后台首页"
+        home_page = PageHome(self.driver)
+        assert home_page.is_home_page(), "当前页面不是后台首页"
 
-        print("\n登录成功，已进入后台首页")
-
-        # 4. 执行退出登录
-        self.page.logout()
-
-        # 5. 断言退出登录成功
-        assert self.page.is_logout_success(), \
-            "退出登录失败，未返回登录页面"
-
-        print("退出登录成功，测试通过")
+        home_page.logout()
+        assert self.login_page.is_logout_success(), "退出登录失败，未返回登录页面"

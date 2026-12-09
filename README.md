@@ -1,53 +1,59 @@
-# Lilishop 管理端登录自动化测试
+# Lilishop 后台 UI 自动化测试框架
 
-**管理端采用 Page Object（PO）模式。
+技术栈：Python + Selenium 4 + Pytest + Page Object。
 
 ## 项目结构
 
 ```text
 lilishop/
-├── config.py                 # 登录网址、账号、密码
-├── tools.py                  # Chrome 浏览器驱动管理
-├── lx/
-│   ├── __init__.py
-│   └── page_login.py         # 登录页面元素及操作
-├── script/
-│   ├── __init__.py
-│   └── test_01_login.py      # 唯一登录测试用例
-└── pytest.ini                # pytest 配置
+├── config.py
+├── tools.py
+├── base_page.py
+├── conftest.py
+├── pytest.ini
+├── page/                 # 页面对象层
+│   ├── page_login.py
+│   ├── page_home.py
+│   ├── page_member.py
+│   ├── page_product.py
+│   ├── page_order.py
+│   ├── page_operation.py
+│   ├── page_statistics.py
+│   ├── page_setting.py
+│   └── page_log.py
+└── script/               # 测试用例层
+    ├── test_login.py
+    ├── test_login_fail.py
+    └── test_*.py
 ```
 
-## 环境要求
+## 安装
 
-- Python 3.10+
-- Google Chrome
-- selenium
-- pytest
+```bash
+pip install -r requirements.txt
+```
 
-安装依赖：
+## PowerShell 配置账号
 
 ```powershell
-pip install selenium pytest
+$env:LILISHOP_USERNAME="你的测试账号"
+$env:LILISHOP_PASSWORD="你的测试密码"
+$env:LILISHOP_BASE_URL="https://admin-b2b2c.pickmall.cn"
 ```
 
-## 运行测试
+## 运行
 
-在项目根目录执行：
+```bash
+# 登录成功 + 退出登录
+pytest -v -s script/test_login.py
 
-```powershell
-pytest .\script\test_login.py -v -s
+# 登录失败场景
+pytest -v -s script/test_login_fail.py
+
+# 全部用例
+pytest -v -s
 ```
 
-首次运行时 Selenium Manager 会自动匹配并管理 ChromeDriver，需保持网络可用。
+点击登录后如出现滑块，程序等待人工拖动；验证层消失后继续断言，不会自动绕过验证码。
 
-## 修改测试账号
-
-默认使用配置文件中的测试账号。也可以通过环境变量覆盖：
-
-```powershell
-$env:LILISHOP_USERNAME="你的账号"
-$env:LILISHOP_PASSWORD="你的密码"
-$env:LILISHOP_LOGIN_URL="https://admin-b2b2c.pickmall.cn"
-pytest .\script\test_01_login.py -v -s
-```
-
+业务模块文件目前为待开发占位文件，需要根据 Excel 用例逐条补充页面定位器、操作步骤和断言。
